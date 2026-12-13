@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 420">
+<rect width="700" height="420" rx="28" fill="#F8FAFC"/>
+<path d="M120 300C190 210 250 275 320 190S460 125 575 85" fill="none" stroke="#CBD5E1" stroke-width="14" stroke-linecap="round"/>
+<path d="M120 300C190 210 250 275 320 190S460 125 575 85" fill="none" stroke="#2563EB" stroke-width="8" stroke-linecap="round"/>
+<circle cx="120" cy="300" r="22" fill="#22C55E"/><circle cx="320" cy="190" r="22" fill="#3B82F6"/><circle cx="575" cy="85" r="22" fill="#8B5CF6"/>
+<rect x="160" y="325" width="150" height="40" rx="20" fill="white" stroke="#E2E8F0"/><text x="235" y="351" text-anchor="middle" font-family="Inter,Arial" font-size="18" font-weight="700" fill="#0F172A">Applied</text>
+<rect x="370" y="225" width="160" height="40" rx="20" fill="white" stroke="#E2E8F0"/><text x="450" y="251" text-anchor="middle" font-family="Inter,Arial" font-size="18" font-weight="700" fill="#0F172A">Exam</text>
+</svg>

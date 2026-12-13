@@ -1,0 +1,38 @@
+{
+  "short_name": "AspirantPulse",
+  "name": "AspirantPulse - Government Exam Alerts",
+  "description": "Follow government exams and get notification, admit card and result alerts",
+  "icons": [
+    {
+      "src": "aspirantpulse-assets/logo/logo-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
+      "src": "logo192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "logo512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "logo512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "start_url": ".",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#F0F1F4",
+  "background_color": "#F0F1F4",
+  "categories": ["government", "utilities", "productivity"]
+}

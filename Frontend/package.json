@@ -1,0 +1,78 @@
+{
+  "name": "aspirant-pulse",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.13.5",
+    "@emotion/styled": "^11.13.5",
+    "@mui/icons-material": "^6.1.8",
+    "@mui/material": "^6.1.8",
+    "@react-oauth/google": "0.13.5",
+    "@testing-library/jest-dom": "^5.17.0",
+    "@testing-library/react": "^13.4.0",
+    "@testing-library/user-event": "^13.5.0",
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "framer-motion": "11.18.2",
+    "html2pdf.js": "0.14.0",
+    "i18next": "26.3.6",
+    "jspdf": "4.2.1",
+    "jwt-decode": "^4.0.0",
+    "lucide-react": "^0.475.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-hot-toast": "^2.5.2",
+    "react-i18next": "17.0.11",
+    "react-markdown": "^9.0.3",
+    "react-router-dom": "^7.18.2",
+    "react-scripts": "5.0.1",
+    "web-vitals": "^2.1.4"
+  },
+  "overrides": {
+    "@tootallnate/once": "^2.0.1",
+    "brace-expansion": "^2.0.4",
+    "fast-uri": "^3.1.0",
+    "nth-check": "^2.1.1",
+    "postcss": "^8.5.3",
+    "resolve-url-loader": {
+      "postcss": "^8.5.3"
+    },
+    "rollup-plugin-terser": {
+      "serialize-javascript": "^6.0.2"
+    },
+    "serialize-javascript": "^6.0.2"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  },
+  "eslintConfig": {
+    "extends": [
+      "react-app"
+    ]
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.15"
+  }
+}

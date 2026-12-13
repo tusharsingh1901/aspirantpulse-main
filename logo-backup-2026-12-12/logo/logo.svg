@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" role="img" aria-label="AspirantPulse">
+  <rect width="420" height="100" fill="none"/>
+  <g transform="translate(8 10)">
+    <path d="M40 0L76 14V43c0 23-15 38-36 45C19 81 4 66 4 43V14L40 0Z" fill="#2563EB"/>
+    <path d="M20 42h40M40 22v40" stroke="white" stroke-width="6" stroke-linecap="round"/>
+    <path d="M27 52l8-8 8 6 12-15" fill="none" stroke="#06B6D4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="98" y="61" font-family="Inter,Arial,sans-serif" font-size="40" font-weight="800" fill="#0F172A">Aspirant</text>
+  <text x="265" y="61" font-family="Inter,Arial,sans-serif" font-size="40" font-weight="800" fill="#2563EB">Pulse</text>
+</svg>
