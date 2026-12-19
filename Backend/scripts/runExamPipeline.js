@@ -4,8 +4,8 @@
  *
  * Order:
  *   1. Wait until MongoDB accepts connections
- *   2. Scrape job notices into Script/jobs_master.json
- *   3. Scrape admit-card notices into Script/admit_master.json
+ *   2. Scrape job notices into scripts/data/jobs_master.json
+ *   3. Scrape admit-card notices into scripts/data/admit_master.json
  *   4. Import those files into MongoDB
  *   5. Rephrase saved exam text with the GPT-OSS model
  *
@@ -25,11 +25,12 @@ import dotenv from "dotenv";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BACKEND_DIR = resolve(__dirname, "..");
-const ROOT_DIR = resolve(BACKEND_DIR, "..");
-const SCRIPT_DIR = resolve(ROOT_DIR, "Script");
-const JOBS_FILE = resolve(SCRIPT_DIR, "jobs_master.json");
-const ADMIT_FILE = resolve(SCRIPT_DIR, "admit_master.json");
-const LOCK_FILE = resolve(BACKEND_DIR, ".exam-pipeline.lock");
+const SCRIPTS_DIR = __dirname;
+const SCRAPE_DIR = resolve(SCRIPTS_DIR, "scrape");
+const DATA_DIR = resolve(SCRIPTS_DIR, "data");
+const JOBS_FILE = resolve(DATA_DIR, "jobs_master.json");
+const ADMIT_FILE = resolve(DATA_DIR, "admit_master.json");
+const LOCK_FILE = resolve(SCRIPTS_DIR, ".exam-pipeline.lock");
 
 dotenv.config({ path: resolve(BACKEND_DIR, ".env") });
 
@@ -150,24 +151,24 @@ const main = async () => {
     if (!skipScrape) {
       requireRewriteConfig();
       console.log("\n[1/4] Scraping job notices");
-      await run("python3", scrapeArgs("sarkari_result.py", JOBS_FILE), SCRIPT_DIR);
+      await run("python3", scrapeArgs("sarkari_result.py", JOBS_FILE), SCRAPE_DIR);
 
       console.log("\n[2/4] Scraping admit-card notices");
-      await run("python3", scrapeArgs("sarkari_results_admit_cards.py", ADMIT_FILE), SCRIPT_DIR);
+      await run("python3", scrapeArgs("sarkari_results_admit_cards.py", ADMIT_FILE), SCRAPE_DIR);
     } else {
       console.log("\n[1/4] Skipping job scrape");
       console.log("[2/4] Skipping admit-card scrape");
       if (!existsSync(JOBS_FILE) || !existsSync(ADMIT_FILE)) {
-        throw new Error("Scrape was skipped, but Script/jobs_master.json or Script/admit_master.json is missing.");
+        throw new Error("Scrape was skipped, but scripts/data/jobs_master.json or scripts/data/admit_master.json is missing.");
       }
     }
 
     console.log("\n[3/4] Importing scraped exams into MongoDB");
-    await run("node", ["db/importJobDetails.js"], BACKEND_DIR);
+    await run("node", ["scripts/importJobDetails.js"], BACKEND_DIR);
 
     console.log("\n[4/4] Rephrasing exam text");
     requireRewriteConfig();
-    await run("node", ["db/rephraseExams.js"], BACKEND_DIR);
+    await run("node", ["scripts/rephraseExams.js"], BACKEND_DIR);
 
     console.log("\nExam pipeline finished.");
   } finally {

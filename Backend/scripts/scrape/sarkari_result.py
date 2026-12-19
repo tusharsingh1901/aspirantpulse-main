@@ -12,7 +12,7 @@ Set OLLAMA_API_KEY in .env (see .env.example), then run:
   python sarkariresult.py --ask "..."  # one-shot question
   python sarkariresult.py --rules      # HTML parsing only, no LLM
 
-Output: sarkariresult_jobs.json
+Output: jobs_master.json
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
-MASTER_OUT = Path("sarkariresult_jobs.json")
+MASTER_OUT = Path("jobs_master.json")
 SPINNER_FRAMES = "◐◓◑◒"
 MAX_TOOL_ROUNDS = 8
 MAX_LLM_PAGE_CHARS = 14_000
@@ -443,7 +443,7 @@ def _load_env() -> None:
     try:
         from dotenv import load_dotenv
 
-        load_dotenv()
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env")
     except ImportError:
         pass
 
@@ -895,7 +895,7 @@ AGENT_TOOLS = [
             "name": "run_full_extract",
             "description": (
                 "Scrape every latest job, extract all details with the LLM, "
-                "and write sarkariresult_jobs.json."
+                "and write jobs_master.json."
             ),
             "parameters": {"type": "object", "properties": {}},
         },

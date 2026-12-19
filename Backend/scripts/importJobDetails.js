@@ -3,15 +3,15 @@ import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import connectDB from "./index.js";
+import connectDB from "../db/index.js";
 import Exam from "../models/exam.model.js";
 import ExamUpdate from "../models/examUpdate.model.js";
 
-dotenv.config();
-
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const JOBS_FILE = resolve(__dirname, "../../Script/jobs_master.json");
-const ADMIT_FILE = resolve(__dirname, "../../Script/admit_master.json");
+dotenv.config({ path: resolve(__dirname, "../.env") });
+
+const JOBS_FILE = resolve(__dirname, "data/jobs_master.json");
+const ADMIT_FILE = resolve(__dirname, "data/admit_master.json");
 
 const COMPETITOR_RE = /sarkariresult|freejobalert|sarkariexam|sarkarijob/i;
 

@@ -1,11 +1,14 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import connectDB from "./index.js";
+import { dirname, resolve } from "path";
+import { fileURLToPath } from "url";
+import connectDB from "../db/index.js";
 import Exam from "../models/exam.model.js";
 import ExamUpdate from "../models/examUpdate.model.js";
-import { resolveRewriteModel, rewriteConfigured, rewriteExamCopy } from "../services/examRewrite.service.js";
+import { resolveRewriteModel, rewriteConfigured, rewriteExamCopy } from "./examRewrite.service.js";
 
-dotenv.config();
+const __dirname = dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: resolve(__dirname, "../.env") });
 
 const CONCURRENCY = Number(process.env.REWRITE_CONCURRENCY || 2);
 

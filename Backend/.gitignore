@@ -18,7 +18,8 @@
 .env.test.local
 .env.production.local
 .env
-.exam-pipeline.lock
+scripts/.exam-pipeline.lock
+scripts/scrape/__pycache__/
 
 npm-debug.log*
 yarn-debug.log*

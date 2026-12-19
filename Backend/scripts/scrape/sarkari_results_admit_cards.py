@@ -13,7 +13,7 @@ Set OLLAMA_API_KEY in .env (see .env.example), then run:
   python admit_cards.py --detail-url URL # one admit card page to stdout
   python admit_cards.py --rules          # HTML parsing only, no LLM
 
-Output: sarkariresult_admitcards.json
+Output: admit_master.json
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ from sarkari_result import (
 # ---------------------------------------------------------------------------
 
 SOURCE_URL = "https://sarkariresult.com.cm/admit-card/"
-MASTER_OUT = Path("sarkariresult_admitcards.json")
+MASTER_OUT = Path("admit_master.json")
 
 TITLE_SUFFIX_RE = re.compile(r"\s[–-]\s+(.+)$")
 ADMIT_LISTING_STATUS = (
