@@ -4,6 +4,7 @@ import ExamUpdate from "../models/examUpdate.model.js";
 import User from "../models/user.model.js";
 import { STATUS_FROM_UPDATE } from "../utils/examConstants.js";
 import { fanOutExamUpdate } from "../services/examAlert.service.js";
+import { statusFilter, withLiveStatus } from "../utils/examStatus.js";
 
 const parseDate = (value) => {
     if (!value) return null;
@@ -56,7 +57,7 @@ const paginateOptions = (req, sort = { createdAt: -1 }) => ({
 });
 
 const listResponse = (result) => ({
-    exams: result.docs,
+    exams: result.docs.map((exam) => withLiveStatus(exam)),
     totalPages: result.totalPages,
     currentPage: result.page,
     totalExams: result.totalDocs,
@@ -82,7 +83,7 @@ export const getExamById = async (req, res) => {
             .sort({ publishedAt: -1 })
             .lean();
 
-        res.status(200).json({ ...exam, updates });
+        res.status(200).json({ ...withLiveStatus(exam), updates });
     } catch (error) {
         res.status(404).json({ message: "Exam not found" });
     }
@@ -94,7 +95,13 @@ export const getExamStats = async (req, res) => {
             Exam.countDocuments(),
             Exam.countDocuments({ level: "Central" }),
             Exam.countDocuments({ level: "State" }),
-            Exam.countDocuments({ status: { $in: ["notification_out", "apply_open", "admit_card"] } }),
+            Exam.countDocuments({
+                $or: [
+                    statusFilter("notification_out"),
+                    statusFilter("apply_open"),
+                    statusFilter("admit_card"),
+                ],
+            }),
         ]);
         res.status(200).json({ total, central, state, open });
     } catch (error) {
@@ -141,7 +148,7 @@ export const getFilteredExams = async (req, res) => {
 
         if (board) andConditions.push({ board });
         if (level) andConditions.push({ level });
-        if (status) andConditions.push({ status });
+        if (status) andConditions.push(statusFilter(status));
         if (category) {
             const categories = category.split(",").map((item) => item.trim()).filter(Boolean);
             andConditions.push({ categories: { $in: categories } });

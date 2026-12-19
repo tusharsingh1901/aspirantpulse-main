@@ -7,10 +7,10 @@
   "scripts": {
     "start": "nodemon index.js",
     "dev": "nodemon index.js",
-    "seed:exams": "node db/seedExams.js",
     "seed:users": "node db/seedUsers.js",
-    "seed:app": "node db/seedExams.js && node db/seedUsers.js",
-    "import:jobs": "node db/importJobDetails.js",
+    "import:jobs": "node scripts/importJobDetails.js",
+    "rephrase:exams": "node scripts/rephraseExams.js",
+    "pipeline:exams": "node scripts/runExamPipeline.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "Anupam",

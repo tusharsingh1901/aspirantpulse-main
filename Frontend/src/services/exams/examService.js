@@ -1,7 +1,5 @@
 import axios from "axios";
 import userAuthenticatedAxiosInstance from "../users/userAuthenticatedAxiosInstance";
-import { FALLBACK_EXAMS } from "../../components/pages/home/landingCatalog";
-import { isLocalExamId } from "../../utils/localExam";
 
 const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "http://localhost:5000").replace(/\/$/, "");
 
@@ -54,9 +52,6 @@ export const getExamById = async (id) => {
   const { data } = await api.get(`/${id}`);
   return data;
 };
-
-export const findFallbackExam = (id) =>
-  FALLBACK_EXAMS.find((exam) => exam._id === id) || null;
 
 export const resolveExam = async (id) => getExamById(id);
 

@@ -1,6 +1,7 @@
 import Exam from "../models/exam.model.js";
 import User from "../models/user.model.js";
 import { attachMatchScores, MIN_MATCH_SCORE } from "../utils/matchScore.js";
+import { withLiveStatus } from "../utils/examStatus.js";
 
 const EXAM_FIELDS =
     "examName shortTitle board categories level state status tags educationRequired dates officialLinks detailedDescription_md eligibilityDescription_md";
@@ -60,7 +61,7 @@ export const generateRecommendations = async (userId, options) => {
         const limit = options.limit || 16;
         const minScore = options.minScore ?? MIN_MATCH_SCORE;
 
-        const matchingExams = await Exam.find(query).select(EXAM_FIELDS).lean();
+        const matchingExams = (await Exam.find(query).select(EXAM_FIELDS).lean()).map((exam) => withLiveStatus(exam));
         const scoredExams = attachMatchScores(userProfile, matchingExams, { minScore });
 
         return paginateScoredExams(scoredExams, page, limit);

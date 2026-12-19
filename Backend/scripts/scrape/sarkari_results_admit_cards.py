@@ -6,8 +6,8 @@ Install deps once:
 
 Requires llm_cost.py in the same folder (tracks token usage and cost).
 
-Set GROQ_API_KEY or OLLAMA_API_KEY in a .env next to this script
-(see Script/.env.example), then run:
+Set GROQ_API_KEY, OPENAI_API_KEY, or OLLAMA_API_KEY in Backend/.env
+(see Backend/scripts/scrape/.env.example), then run:
   python admit_cards.py                  # scrape listing + all detail pages (LLM)
   python admit_cards.py --max-items 5    # cap detail pages (useful for testing)
   python admit_cards.py --listings-only  # scrape listing only (no file written)
@@ -18,7 +18,7 @@ Groq Cloud defaults to openai/gpt-oss-120b, then qwen/qwen3.8-27b,
 then openai/gpt-oss-20b. Set GROQ_MODEL to override the primary model.
 Rerun with --resume to continue an interrupted batch from its checkpoint.
 
-Output: sarkariresult_admitcards.json
+Output: ../data/admit_master.json
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ from sarkari_result import (
 # ---------------------------------------------------------------------------
 
 SOURCE_URL = "https://sarkariresult.com.cm/admit-card/"
-MASTER_OUT = Path("sarkariresult_admitcards.json")
+MASTER_OUT = Path(__file__).resolve().parents[1] / "data" / "admit_master.json"
 
 TITLE_SUFFIX_RE = re.compile(r"\s[–-]\s+(.+)$")
 ADMIT_LISTING_STATUS = (

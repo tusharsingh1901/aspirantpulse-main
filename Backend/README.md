@@ -35,28 +35,30 @@ AspirantPulse is an aggregator, not a government portal. Always verify dates and
 
 1. Clone the repository and install both apps:
 
+From the repository root:
+
 ```bash
 cd Frontend && npm install
 cd ../Backend && npm install
+pip install -r scripts/scrape/requirements.txt
 ```
 
 2. Copy environment files:
 
-- `Backend/.env.example` → `Backend/.env`
-- `Frontend/.env.example` → `Frontend/.env`
+- `.env.example` → `.env`
+- `../Frontend/.env.example` → `../Frontend/.env`
 
-3. Seed sample exams (optional):
+3. Load exam data:
 
 ```bash
-cd Backend
-npm run seed:exams
+npm run pipeline:exams
 ```
 
 4. Start the API and the React app:
 
 ```bash
-cd Backend && npm start
-cd Frontend && npm start
+npm start
+cd ../Frontend && npm start
 ```
 
 ## Main API routes

@@ -3,16 +3,15 @@ import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import connectDB from "./index.js";
+import connectDB from "../db/index.js";
 import Exam from "../models/exam.model.js";
 import ExamUpdate from "../models/examUpdate.model.js";
 
-dotenv.config();
-
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const JOBS_FILE = resolve(__dirname, "../../Script/jobs_master.json");
-const ADMIT_FILE = resolve(__dirname, "../../Script/admit_master.json");
+dotenv.config({ path: resolve(__dirname, "../.env") });
+
+const JOBS_FILE = resolve(__dirname, "data/jobs_master.json");
+const ADMIT_FILE = resolve(__dirname, "data/admit_master.json");
 
 const COMPETITOR_RE = /sarkariresult|freejobalert|sarkariexam|sarkarijob/i;
 
@@ -54,6 +53,28 @@ const OFFICIAL_PORTAL_PATTERNS = [
   [/\bnbems\b/i, "https://natboard.edu.in/"],
   [/\bindia post\b|\bgds\b/i, "https://indiapostgdsonline.gov.in/"],
   [/\bbseb\b|\bsav bihar\b/i, "https://secondary.biharboardonline.com/"],
+  [/\bcbse\b/i, "https://www.cbse.gov.in/"],
+  [/\bterritorial army\b/i, "https://www.indianarmy.nic.in/"],
+  [/\blic hfl\b|lic housing/i, "https://www.lichousing.com/"],
+  [/\bnalco\b/i, "https://nalcoindia.com/"],
+  [/\bssb\b|sashastra seema/i, "https://recruitment.ssb.gov.in/"],
+  [/\bnicl\b|national insurance/i, "https://nationalinsurance.nic.co.in/"],
+  [/\bongc\b/i, "https://ongcindia.com/"],
+  [/\bkvs\b|\bnvs\b|kendriya vidyalaya/i, "https://kvsangathan.nic.in/"],
+  [/\bunion bank\b/i, "https://www.unionbankofindia.co.in/"],
+  [/\bdelhi high court\b/i, "https://delhihighcourt.nic.in/"],
+  [/\butet\b|uttarakhand teacher eligibility/i, "https://ubse.uk.gov.in/"],
+  [/\bagniveer\b|vayu intake/i, "https://agnipathvayu.cdac.in/"],
+  [/\bindian overseas bank\b|\biob\b/i, "https://www.iob.in/"],
+  [/\biit bhu\b/i, "https://www.iitbhu.ac.in/"],
+  [/\bpfrda\b/i, "https://www.pfrda.org.in/"],
+  [/\bconcor\b/i, "https://www.concorindia.co.in/"],
+  [/\brcfl\b/i, "https://www.rcfltd.com/"],
+  [/\bcsir\b|\bngri\b/i, "https://www.ngri.res.in/"],
+  [/\buiicl\b|united india insurance/i, "https://uiic.co.in/"],
+  [/\bbank of india\b|\bboi\b/i, "https://bankofindia.co.in/"],
+  [/\bbank of baroda\b/i, "https://www.bankofbaroda.co.in/"],
+  [/\banganwadi\b/i, "https://balvikasup.gov.in/"],
 ];
 
 const inferOfficialPortal = (text) => {
@@ -175,10 +196,27 @@ const inferEducation = (item) => {
   return "Any";
 };
 
+const noticeKind = (item) => {
+  const text = `${item.title || ""} ${item.exam_name || ""} ${item.listing_status || ""}`.toLowerCase();
+  if (/result/.test(text)) return "result";
+  if (/admit card|hall ticket/.test(text)) return "admit_card";
+  if (/exam date|interview|dv schedule|document verification|skill test|pe & mt|exam calendar/.test(text)) return "schedule";
+  return "update";
+};
+
 const inferStatus = (item, dates, isAdmitSource = false) => {
   const text = `${item.title || ""} ${item.listing_status || ""} ${item.admit_card_status || ""}`.toLowerCase();
   if (/result/.test(text)) return "result_out";
-  if (isAdmitSource || /admit card|hall ticket/.test(text) || item.admit_links?.length) return "admit_card";
+  const kind = noticeKind(item);
+  if (kind === "admit_card" || (!isAdmitSource && (/admit card|hall ticket/.test(text) || item.admit_links?.length))) {
+    return "admit_card";
+  }
+  if (isAdmitSource && kind === "schedule") {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    if (dates.examDate && dates.examDate < now) return "exam_conducted";
+    return "upcoming";
+  }
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   if (dates.applyEnd && dates.applyEnd < now) return "apply_closed";
@@ -208,9 +246,21 @@ const buildOriginalDescriptionMd = (item, { board, state, dates, isAdmitSource }
 
   if (isAdmitSource) {
     const examDateStr = fmtDate(dates.examDate);
-    const lead = examDateStr
-      ? `${org} has issued the admit card and exam schedule update for ${name}, scheduled around ${examDateStr}.`
-      : `${org} has released an admit card update for ${name}. Registered candidates can download their hall ticket from the official portal.`;
+    const kind = noticeKind(item);
+    let lead;
+    if (kind === "result") {
+      lead = `${org} has published a result update for ${name}. Check the official portal for the merit list and next steps.`;
+    } else if (kind === "admit_card") {
+      lead = examDateStr
+        ? `${org} has released the admit card for ${name}. The exam is scheduled around ${examDateStr}.`
+        : `${org} has released the admit card for ${name}. Registered candidates can download the hall ticket from the official portal.`;
+    } else if (kind === "schedule") {
+      lead = examDateStr
+        ? `${org} has published the schedule for ${name}. The listed date is ${examDateStr}. Confirm the final timing on the official notice.`
+        : `${org} has published a schedule update for ${name}. Confirm the date and reporting instructions on the official portal.`;
+    } else {
+      lead = `${org} has published an update for ${name}. Use the official portal for the latest notice.`;
+    }
     sections.push(lead);
   } else {
     const postsPart = item.total_posts ? ` covering ${Number(item.total_posts).toLocaleString("en-IN")} vacancies` : "";
@@ -301,16 +351,26 @@ const buildExamFaqs = (item, { board, dates, officialPortal, isAdmitSource }) =>
   const faqs = [];
 
   if (isAdmitSource) {
-    faqs.push({
-      question: `How can I download the ${name} admit card?`,
-      answer: officialPortal
-        ? `Visit the official ${org} portal (${officialPortal}), log in with your registration number and date of birth, and download the hall ticket.`
-        : `Log in to the official ${org} website using your registration number and date of birth to download the hall ticket.`,
-    });
+    const kind = noticeKind(item);
+    if (kind === "admit_card") {
+      faqs.push({
+        question: `How can I download the ${name} admit card?`,
+        answer: officialPortal
+          ? `Visit the official ${org} portal (${officialPortal}), log in with your registration number and date of birth, and download the hall ticket.`
+          : `Log in to the official ${org} website using your registration number and date of birth to download the hall ticket.`,
+      });
+    } else {
+      faqs.push({
+        question: `Where should I verify the ${name} update?`,
+        answer: officialPortal
+          ? `Confirm this update on the official ${org} portal (${officialPortal}) before you travel or submit any document.`
+          : `Confirm this update on the official ${org} website before you travel or submit any document.`,
+      });
+    }
     if (dates.examDate) {
       faqs.push({
         question: `When is the ${name} exam scheduled?`,
-        answer: `The exam is scheduled for ${fmtDate(dates.examDate)}. Always confirm shift timing and reporting centre on your downloaded admit card.`,
+        answer: `The listed date is ${fmtDate(dates.examDate)}. Always confirm shift timing and the reporting centre on the official notice.`,
       });
     }
   } else {
@@ -338,49 +398,6 @@ const buildExamFaqs = (item, { board, dates, officialPortal, isAdmitSource }) =>
     }
   }
   return faqs;
-};
-
-/**
- * Optional Gemini rewrite (--llm flag + GEMINI_API_KEY in Backend/.env):
- * Rewrites ONLY from structured JSON facts (never passes competitor prose).
- */
-const maybeRewriteWithGemini = async (model, item, exam) => {
-  if (!model) return exam;
-  const facts = {
-    examName: exam.examName,
-    organization: item.organization || exam.board,
-    state: exam.state || "All India",
-    advertisementNo: item.advertisement_no || null,
-    totalPosts: item.total_posts || null,
-    educationRequired: exam.educationRequired,
-    age: item.age || null,
-    dates: {
-      applyStart: fmtDate(exam.dates.applyStart),
-      applyEnd: fmtDate(exam.dates.applyEnd),
-      examDate: fmtDate(exam.dates.examDate),
-    },
-    fees: (item.fees || []).slice(0, 5),
-    instructions: (item.instructions || []).slice(0, 4),
-  };
-
-  const prompt = [
-    "You are an editor for an Indian government exam portal.",
-    "Write a concise, factual 2-paragraph Markdown overview for aspirants using ONLY the JSON facts below.",
-    "Rules: plain direct Indian English; no fluff; never use words like 'delve', 'crucial', 'comprehensive', 'seamlessly', 'unlock'; do not invent any dates or numbers not in the JSON.",
-    `Facts: ${JSON.stringify(facts)}`,
-  ].join("\n");
-
-  try {
-    const result = await model.generateContent(prompt);
-    const rewritten = result.response?.text()?.trim();
-    if (rewritten && rewritten.length > 60) {
-      const extraSections = exam.detailedDescription_md.split("\n\n").slice(1).join("\n\n");
-      exam.detailedDescription_md = extraSections ? `${rewritten}\n\n${extraSections}` : rewritten;
-    }
-  } catch (err) {
-    console.warn(`Gemini rewrite skipped for "${exam.shortTitle}": ${err.message}`);
-  }
-  return exam;
 };
 
 const mapRecord = (item, { isAdmitSource = false } = {}) => {
@@ -455,16 +472,6 @@ const mapRecord = (item, { isAdmitSource = false } = {}) => {
 
 const importJobs = async () => {
   const clearFirst = process.argv.includes("--replace");
-  const useLlm = process.argv.includes("--llm");
-  const apiKey = process.env.GEMINI_API_KEY;
-  const geminiModel =
-    useLlm && apiKey && !apiKey.startsWith("dummy_")
-      ? new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-2.0-flash" })
-      : null;
-
-  if (useLlm && !geminiModel) {
-    console.warn("GEMINI_API_KEY not configured in Backend/.env — using structured original generator.");
-  }
 
   await connectDB();
 
@@ -485,7 +492,6 @@ const importJobs = async () => {
   for (const item of jobRecords) {
     const mapped = mapRecord(item, { isAdmitSource: false });
     if (!mapped) continue;
-    await maybeRewriteWithGemini(geminiModel, item, mapped.exam);
     await Exam.updateOne(
       { tags: { $in: [mapped.sourceKey, mapped.canonicalKey] } },
       { $set: mapped.exam },
@@ -501,13 +507,11 @@ const importJobs = async () => {
   for (const item of admitRecords) {
     const mapped = mapRecord(item, { isAdmitSource: true });
     if (!mapped) continue;
-    await maybeRewriteWithGemini(geminiModel, item, mapped.exam);
-
     let parent = await Exam.findOne({ tags: { $in: [mapped.sourceKey, mapped.canonicalKey] } });
 
     if (parent) {
       const updateSet = {
-        status: "admit_card",
+        status: mapped.exam.status,
         "officialLinks.admitCard": mapped.exam.officialLinks.admitCard || parent.officialLinks?.admitCard || "",
       };
       if (mapped.exam.dates.examDate && !parent.dates?.examDate) {
@@ -526,12 +530,13 @@ const importJobs = async () => {
       admitsCreated += 1;
     }
 
+    const updateType = mapped.exam.status === "result_out" ? "result" : mapped.exam.status === "admit_card" ? "admit_card" : "other";
     await ExamUpdate.updateOne(
-      { examId: parent._id, type: "admit_card", title: mapped.exam.examName },
+      { examId: parent._id, type: updateType, title: mapped.exam.examName },
       {
         $set: {
           examId: parent._id,
-          type: "admit_card",
+          type: updateType,
           title: mapped.exam.examName,
           body: mapped.exam.detailedDescription_md.split("\n\n")[0] || "",
           officialUrl: mapped.exam.officialLinks.admitCard || mapped.exam.officialLinks.notification || "",

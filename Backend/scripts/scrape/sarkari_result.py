@@ -6,8 +6,8 @@ Install deps once:
 
 Requires llm_cost.py in the same folder (tracks token usage and cost).
 
-Set GROQ_API_KEY or OLLAMA_API_KEY in a .env next to this script
-(see Script/.env.example), then run:
+Set GROQ_API_KEY, OPENAI_API_KEY, or OLLAMA_API_KEY in Backend/.env
+(see Backend/scripts/scrape/.env.example), then run:
   python sarkariresult.py              # LLM extracts every job page (default)
   python sarkariresult.py --chat       # ask questions about jobs
   python sarkariresult.py --ask "..."  # one-shot question
@@ -17,7 +17,7 @@ Groq Cloud defaults to openai/gpt-oss-120b, then qwen/qwen3.8-27b,
 then openai/gpt-oss-20b. Set GROQ_MODEL to override the primary model.
 Rerun with --resume to continue an interrupted batch from its checkpoint.
 
-Output: sarkariresult_jobs.json
+Output: ../data/jobs_master.json
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
-MASTER_OUT = Path("sarkariresult_jobs.json")
+MASTER_OUT = Path(__file__).resolve().parents[1] / "data" / "jobs_master.json"
 SPINNER_FRAMES = "◐◓◑◒"
 MAX_TOOL_ROUNDS = 8
 MAX_LLM_PAGE_CHARS = 14_000
@@ -460,7 +460,7 @@ def _load_env() -> None:
     try:
         from dotenv import load_dotenv
 
-        load_dotenv()
+        load_dotenv(Path(__file__).resolve().parents[2] / ".env")
     except ImportError:
         pass
 
@@ -480,6 +480,14 @@ def _require_openai():
 def resolve_client() -> tuple[Any, str]:
     _load_env()
     OpenAI = _require_openai()
+
+    openai_key = os.getenv("OPENAI_API_KEY")
+    openai_base = os.getenv("OPENAI_API_BASE") or os.getenv("OPENAI_BASE_URL")
+    if openai_key and openai_base:
+        return (
+            OpenAI(api_key=openai_key, base_url=openai_base),
+            os.getenv("OPENAI_MODEL") or os.getenv("OLLAMA_MODEL") or "gpt-oss-20b",
+        )
 
     ollama_key = os.getenv("OLLAMA_API_KEY")
     if ollama_key:
@@ -514,10 +522,11 @@ def resolve_client() -> tuple[Any, str]:
 
     raise SystemExit(
         "No LLM provider configuration found. Set one of:\n"
+        "  OPENAI_API_KEY=... and OPENAI_API_BASE=...   (GPT-OSS or another OpenAI-compatible endpoint)\n"
         "  GROQ_API_KEY=...      (Groq Cloud; optional GROQ_MODEL)\n"
         "  OLLAMA_API_KEY=...      (Ollama Cloud, default model gpt-oss:20b)\n"
         "  OLLAMA_MODEL=llama3.2 + OPENAI_BASE_URL=http://127.0.0.1:11434/v1 (local)\n"
-        "Optional: GROQ_MODEL, GROQ_FALLBACK_MODELS, OLLAMA_MODEL, OLLAMA_BASE_URL\n"
+        "Optional: OPENAI_MODEL, GROQ_MODEL, GROQ_FALLBACK_MODELS, OLLAMA_MODEL, OLLAMA_BASE_URL\n"
         "Or pass --rules to scrape without an LLM."
     )
 
@@ -914,7 +923,7 @@ AGENT_TOOLS = [
             "name": "run_full_extract",
             "description": (
                 "Scrape every latest job, extract all details with the LLM, "
-                "and write sarkariresult_jobs.json."
+                "and write jobs_master.json."
             ),
             "parameters": {"type": "object", "properties": {}},
         },

@@ -1,0 +1,4 @@
+{
+  "watch": ["index.js", "app.js", "controllers", "db", "helper", "middlewares", "models", "routes", "services", "utils"],
+  "ignore": ["scripts/data/*", "scripts/scrape/*"]
+}
