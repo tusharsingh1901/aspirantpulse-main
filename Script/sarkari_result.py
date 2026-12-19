@@ -6,11 +6,16 @@ Install deps once:
 
 Requires llm_cost.py in the same folder (tracks token usage and cost).
 
-Set OLLAMA_API_KEY in .env (see .env.example), then run:
+Set GROQ_API_KEY or OLLAMA_API_KEY in a .env next to this script
+(see Script/.env.example), then run:
   python sarkariresult.py              # LLM extracts every job page (default)
   python sarkariresult.py --chat       # ask questions about jobs
   python sarkariresult.py --ask "..."  # one-shot question
   python sarkariresult.py --rules      # HTML parsing only, no LLM
+
+Groq Cloud defaults to openai/gpt-oss-120b, then qwen/qwen3.8-27b,
+then openai/gpt-oss-20b. Set GROQ_MODEL to override the primary model.
+Rerun with --resume to continue an interrupted batch from its checkpoint.
 
 Output: sarkariresult_jobs.json
 """
@@ -35,7 +40,14 @@ from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup, Tag
 
-from llm_cost import LLMUsageTracker, chat_completion, format_llm_cost, print_llm_cost
+from llm_cost import (
+    LLMUsageTracker,
+    ModelFallbackExhausted,
+    chat_completion,
+    format_llm_cost,
+    print_llm_cost,
+)
+from scraper_checkpoint import JobCheckpoint
 
 # ---------------------------------------------------------------------------
 # Config
@@ -246,14 +258,17 @@ def _job_from_item(item: Tag, source_url: str) -> dict[str, Any] | None:
     title = clean_text(link.get_text(" ", strip=True))
     if not title:
         return None
-    leftover = clean_text(str(link.next_sibling)) if link.next_sibling else ""
-    date_match = LAST_DATE_RE.search(leftover)
-    if not date_match:
-        return None
+    date_node = item.select_one(".admit-card-date")
+    last_date = clean_text(date_node.get_text(" ", strip=True)) if date_node else ""
+    if not last_date:
+        item_text = clean_text(item.get_text(" ", strip=True))
+        date_match = LAST_DATE_RE.search(item_text)
+        if date_match:
+            last_date = clean_text(date_match.group(1))
     return {
         "title": title,
         "url": urljoin(source_url, str(link["href"])),
-        "last_date": clean_text(date_match.group(1)),
+        "last_date": last_date or None,
         "posts": extract_posts_from_title(title),
         "status": extract_status(title),
     }
@@ -262,6 +277,8 @@ def _job_from_item(item: Tag, source_url: str) -> dict[str, Any] | None:
 def parse_jobs(html: str, source_url: str) -> list[dict[str, Any]]:
     soup = BeautifulSoup(html, "html.parser")
     lists = soup.select("ul.latest-posts-last-date") or soup.select("ul.wp-block-latest-posts")
+    if not lists:
+        lists = soup.select(".sarkari-admit-card-list ul")
     if not lists:
         raise ValueError("Could not find a job list on the page.")
 
@@ -474,6 +491,16 @@ def resolve_client() -> tuple[Any, str]:
             os.getenv("OLLAMA_MODEL", "gpt-oss:20b"),
         )
 
+    groq_key = os.getenv("GROQ_API_KEY")
+    if groq_key:
+        return (
+            OpenAI(
+                api_key=groq_key,
+                base_url="https://api.groq.com/openai/v1",
+            ),
+            os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
+        )
+
     if os.getenv("OLLAMA_MODEL") or os.getenv("OPENAI_BASE_URL", "").startswith(
         "http://127.0.0.1:11434"
     ):
@@ -486,10 +513,11 @@ def resolve_client() -> tuple[Any, str]:
         )
 
     raise SystemExit(
-        "No Ollama configuration found. Set one of:\n"
+        "No LLM provider configuration found. Set one of:\n"
+        "  GROQ_API_KEY=...      (Groq Cloud; optional GROQ_MODEL)\n"
         "  OLLAMA_API_KEY=...      (Ollama Cloud, default model gpt-oss:20b)\n"
         "  OLLAMA_MODEL=llama3.2 + OPENAI_BASE_URL=http://127.0.0.1:11434/v1 (local)\n"
-        "Optional: OLLAMA_MODEL, OLLAMA_BASE_URL\n"
+        "Optional: GROQ_MODEL, GROQ_FALLBACK_MODELS, OLLAMA_MODEL, OLLAMA_BASE_URL\n"
         "Or pass --rules to scrape without an LLM."
     )
 
@@ -840,8 +868,8 @@ AGENT_TOOLS = [
         "function": {
             "name": "scrape_listings",
             "description": (
-                "Fetch a Sarkari Result listing page. Returns title, url, last_date, "
-                "posts, and status for every job with a Last Date label."
+                "Fetch a Sarkari Result listing page. Returns title, url, optional last_date, "
+                "posts, and status for each listed job."
             ),
             "parameters": {
                 "type": "object",
@@ -1000,13 +1028,15 @@ class JobAgent:
     def _run(self, user_message: str, verbose: bool = True) -> str:
         self.messages.append({"role": "user", "content": user_message})
         for _ in range(MAX_TOOL_ROUNDS):
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=self.messages,
+            response = chat_completion(
+                self.client,
+                self.model,
+                self.messages,
+                tracker=self.usage,
+                phase="agent",
                 tools=AGENT_TOOLS,
                 tool_choice="auto",
             )
-            self.usage.record(response, self.model, phase="agent", messages=self.messages)
             message = response.choices[0].message
             self.messages.append(message.model_dump(exclude_unset=True))
             if not message.tool_calls:
@@ -1085,6 +1115,8 @@ def extract_details(
     extractor: Callable[[str, str], dict],
     mode_label: str = "llm",
     timeout: int = 60,
+    checkpoint: JobCheckpoint | None = None,
+    usage: LLMUsageTracker | None = None,
 ) -> list[dict]:
     details: list[dict] = []
     total = len(listing_jobs)
@@ -1092,15 +1124,26 @@ def extract_details(
     with Spinner(f"{label} 0/{total}") as spinner:
         for index, job in enumerate(listing_jobs, start=1):
             url = job["url"]
+            if checkpoint and checkpoint.is_complete(url):
+                spinner.message = f"{label} {index}/{total}"
+                continue
             try:
                 html = fetch_html(url, timeout=timeout)
             except Exception as exc:  # noqa: BLE001
-                details.append({
+                result = {
                     "url": url,
                     "listing_title": job.get("title"),
                     "listing_last_date": job.get("last_date"),
                     "error": f"fetch: {exc}",
-                })
+                }
+                details.append(result)
+                if checkpoint:
+                    checkpoint.record(
+                        url,
+                        result,
+                        complete=False,
+                        usage=usage.snapshot() if usage else None,
+                    )
                 spinner.message = f"{label} {index}/{total}"
                 if delay > 0 and index < total:
                     time.sleep(delay)
@@ -1110,6 +1153,29 @@ def extract_details(
                 parsed["listing_title"] = job.get("title")
                 parsed["listing_last_date"] = job.get("last_date")
                 details.append(parsed)
+                if checkpoint:
+                    checkpoint.record(
+                        url,
+                        parsed,
+                        complete=True,
+                        usage=usage.snapshot() if usage else None,
+                    )
+            except ModelFallbackExhausted as exc:
+                result = {
+                    "url": url,
+                    "listing_title": job.get("title"),
+                    "listing_last_date": job.get("last_date"),
+                    "error": str(exc),
+                }
+                details.append(result)
+                if checkpoint:
+                    checkpoint.record(
+                        url,
+                        result,
+                        complete=False,
+                        usage=usage.snapshot() if usage else None,
+                    )
+                raise
             except Exception as exc:  # noqa: BLE001
                 if mode_label == "llm":
                     try:
@@ -1118,24 +1184,47 @@ def extract_details(
                         parsed["listing_last_date"] = job.get("last_date")
                         parsed["extraction"] = "rules_fallback"
                         details.append(parsed)
+                        if checkpoint:
+                            checkpoint.record(
+                                url,
+                                parsed,
+                                complete=True,
+                                usage=usage.snapshot() if usage else None,
+                            )
                     except Exception as fallback_exc:  # noqa: BLE001
-                        details.append({
+                        result = {
                             "url": url,
                             "listing_title": job.get("title"),
                             "listing_last_date": job.get("last_date"),
                             "error": f"llm: {exc}; rules: {fallback_exc}",
-                        })
+                        }
+                        details.append(result)
+                        if checkpoint:
+                            checkpoint.record(
+                                url,
+                                result,
+                                complete=False,
+                                usage=usage.snapshot() if usage else None,
+                            )
                 else:
-                    details.append({
+                    result = {
                         "url": url,
                         "listing_title": job.get("title"),
                         "listing_last_date": job.get("last_date"),
                         "error": str(exc),
-                    })
+                    }
+                    details.append(result)
+                    if checkpoint:
+                        checkpoint.record(
+                            url,
+                            result,
+                            complete=False,
+                            usage=usage.snapshot() if usage else None,
+                        )
             spinner.message = f"{label} {index}/{total}"
             if delay > 0 and index < total:
                 time.sleep(delay)
-    return details
+    return checkpoint.results_for(listing_jobs) if checkpoint else details
 
 
 def run(
@@ -1143,26 +1232,59 @@ def run(
     master_out: Path = MASTER_OUT,
     delay: float = 0.25,
     timeout: int = 60,
+    max_jobs: int | None = None,
     mode: str = "llm",
     client: Any | None = None,
     model: str | None = None,
     usage: LLMUsageTracker | None = None,
+    resume: bool = False,
 ) -> dict:
+    if max_jobs is not None and max_jobs < 1:
+        raise ValueError("max_jobs must be at least 1")
+
     usage = usage or LLMUsageTracker()
     if mode == "llm" and client is None:
         client, model = resolve_client()
-    usage.model = model or usage.model
+    checkpoint_path = master_out.with_suffix(master_out.suffix + ".checkpoint.json")
+    checkpoint = (
+        JobCheckpoint.load(checkpoint_path, listing_url, mode=mode) if resume else None
+    )
+    if checkpoint and checkpoint.usage:
+        usage.restore(checkpoint.usage)
+    else:
+        usage.model = model or usage.model
     extractor = make_detail_extractor(mode, client, model, usage)
 
-    with Spinner("Scraping job listings"):
-        listing = scrape_listing(listing_url)
+    if checkpoint:
+        listing = {
+            "source": listing_url,
+            "count": len(checkpoint.listing_jobs),
+            "jobs": checkpoint.listing_jobs,
+        }
+    else:
+        with Spinner("Scraping job listings"):
+            listing = scrape_listing(listing_url)
 
+        listing_jobs = listing["jobs"][:max_jobs] if max_jobs is not None else listing["jobs"]
+        listing["count"] = len(listing_jobs)
+        listing["jobs"] = listing_jobs
+        checkpoint = JobCheckpoint.create(
+            checkpoint_path,
+            listing_url,
+            listing_jobs,
+            mode=mode,
+            usage=usage.snapshot(),
+        )
+
+    listing_jobs = listing["jobs"]
     raw_jobs = extract_details(
-        listing["jobs"],
+        listing_jobs,
         delay=delay,
         extractor=extractor,
         mode_label=mode,
         timeout=timeout,
+        checkpoint=checkpoint,
+        usage=usage,
     )
     llm_usage = usage.to_dict(model) if mode == "llm" else None
     summary = summarize_raw(raw_jobs)
@@ -1175,14 +1297,16 @@ def run(
         master_out,
         meta={
             "listing_count": listing["count"],
+            "processed_listing_count": len(listing_jobs),
             "extraction_mode": mode,
-            "llm_model": model if mode == "llm" else None,
+            "llm_model": usage.model if mode == "llm" else None,
             "llm_usage": llm_usage,
             "summary": summary,
         },
     )
     return {
         "listing_count": listing["count"],
+        "processed_listing_count": len(listing_jobs),
         "master_count": master["count"],
         "failed": summary["jobs_failed"],
         "master_out": str(master_out.resolve()),
@@ -1199,6 +1323,16 @@ def main() -> int:
     parser.add_argument("--master-out", type=Path, default=MASTER_OUT, help="Output master JSON path")
     parser.add_argument("--delay", type=float, default=0.25, help="Delay between job requests (seconds)")
     parser.add_argument("--timeout", type=int, default=60, help="HTTP read timeout per page (seconds)")
+    parser.add_argument(
+        "--max-jobs",
+        type=int,
+        help="Limit detail extraction and LLM calls to the first N listings.",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from the checkpoint and skip completed jobs.",
+    )
     parser.add_argument(
         "--rules",
         action="store_true",
@@ -1233,7 +1367,9 @@ def main() -> int:
             master_out=args.master_out,
             delay=args.delay,
             timeout=args.timeout,
+            max_jobs=args.max_jobs,
             mode=mode,
+            resume=args.resume,
         )
     except SystemExit as exc:
         print(exc, file=sys.stderr)
@@ -1246,7 +1382,8 @@ def main() -> int:
     print(f"Mode: {mode_label}")
     print(
         f"Master JSON: {result['master_count']} jobs "
-        f"({result['failed']} failed) from {result['listing_count']} listings "
+        f"({result['failed']} failed), processed "
+        f"{result['processed_listing_count']} of {result['listing_count']} listings "
         f"-> {result['master_out']}"
     )
     if result.get("llm_usage"):

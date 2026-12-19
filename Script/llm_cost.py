@@ -84,18 +84,58 @@ def chat_completion(
     **extra: Any,
 ) -> Any:
     """Create a chat completion; skip OpenAI json_object mode on Anthropic."""
-    kwargs: dict[str, Any] = {
-        "model": model,
-        "messages": messages,
-        "temperature": temperature,
-        **extra,
-    }
-    if json_mode and supports_openai_json_mode(client):
-        kwargs["response_format"] = {"type": "json_object"}
-    response = client.chat.completions.create(**kwargs)
-    if tracker is not None:
-        tracker.record(response, model, phase=phase, messages=messages)
-    return response
+    candidates = [model]
+    base_url = str(getattr(client, "base_url", "") or "")
+    if "api.groq.com" in base_url:
+        configured = os.getenv("GROQ_FALLBACK_MODELS")
+        fallback_models = (
+            configured.split(",")
+            if configured is not None
+            else ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+        )
+        candidates.extend(candidate.strip() for candidate in fallback_models)
+    candidates = list(dict.fromkeys(candidate for candidate in candidates if candidate))
+    if not candidates:
+        raise ValueError("No LLM model is configured.")
+
+    errors: list[Exception] = []
+    for candidate in candidates:
+        kwargs: dict[str, Any] = {
+            "model": candidate,
+            "messages": messages,
+            "temperature": temperature,
+            **extra,
+        }
+        if json_mode and supports_openai_json_mode(client):
+            kwargs["response_format"] = {"type": "json_object"}
+        try:
+            response = client.chat.completions.create(**kwargs)
+        except Exception as exc:
+            status_code = getattr(exc, "status_code", None)
+            message = str(exc).lower()
+            retryable = (
+                status_code in {404, 408, 409, 429, 500, 502, 503, 504}
+                or "model_decommissioned" in message
+                or "model not found" in message
+            )
+            if not retryable:
+                raise
+            errors.append(exc)
+            continue
+
+        if tracker is not None:
+            tracker.record(response, candidate, phase=phase, messages=messages)
+        return response
+
+    models = ", ".join(candidates)
+    raise ModelFallbackExhausted(
+        f"All configured models are rate-limited or unavailable ({models}). "
+        "Progress is checkpointed; rerun with --resume after limits reset."
+    ) from errors[-1]
+
+
+class ModelFallbackExhausted(RuntimeError):
+    pass
 
 
 def lookup_pricing(model: str) -> tuple[float, float, str]:
@@ -152,6 +192,7 @@ class LLMUsageTracker:
     input_tokens: int = 0
     output_tokens: int = 0
     by_phase: dict[str, dict[str, int]] = field(default_factory=dict)
+    by_model: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def record(
         self,
@@ -176,6 +217,12 @@ class LLMUsageTracker:
             estimated = input_tokens > 0 or output_tokens > 0
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
+        model_bucket = self.by_model.setdefault(
+            model, {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+        )
+        model_bucket["calls"] += 1
+        model_bucket["input_tokens"] += input_tokens
+        model_bucket["output_tokens"] += output_tokens
         bucket = self.by_phase.setdefault(
             phase,
             {"calls": 0, "input_tokens": 0, "output_tokens": 0, "estimated": False},
@@ -185,12 +232,81 @@ class LLMUsageTracker:
         bucket["output_tokens"] += output_tokens
         bucket["estimated"] = bucket["estimated"] or estimated
 
+    def snapshot(self) -> dict[str, Any]:
+        return {
+            "model": self.model,
+            "calls": self.calls,
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "by_phase": {phase: stats.copy() for phase, stats in self.by_phase.items()},
+            "by_model": {model: stats.copy() for model, stats in self.by_model.items()},
+        }
+
+    def restore(self, snapshot: dict[str, Any]) -> None:
+        self.model = str(snapshot["model"])
+        self.calls = int(snapshot["calls"])
+        self.input_tokens = int(snapshot["input_tokens"])
+        self.output_tokens = int(snapshot["output_tokens"])
+        self.by_phase = {
+            str(phase): dict(stats) for phase, stats in snapshot["by_phase"].items()
+        }
+        self.by_model = {
+            str(model): dict(stats) for model, stats in snapshot["by_model"].items()
+        }
+
     def to_dict(self, model: str | None = None) -> dict[str, Any]:
-        active_model = model or self.model or "unknown"
-        cost = estimate_cost_usd(active_model, self.input_tokens, self.output_tokens)
+        models_used = list(self.by_model)
+        if len(models_used) == 1:
+            active_model = models_used[0]
+            cost = estimate_cost_usd(
+                active_model, self.input_tokens, self.output_tokens
+            )
+        elif len(models_used) > 1:
+            active_model = "multiple models"
+            model_costs = {
+                name: estimate_cost_usd(
+                    name, stats["input_tokens"], stats["output_tokens"]
+                )
+                for name, stats in self.by_model.items()
+            }
+            pricing_sources = {
+                item["pricing_source"] for item in model_costs.values()
+            }
+            cost = {
+                "input_tokens": self.input_tokens,
+                "output_tokens": self.output_tokens,
+                "total_tokens": self.input_tokens + self.output_tokens,
+                "input_cost_usd": round(
+                    sum(item["input_cost_usd"] for item in model_costs.values()), 6
+                ),
+                "output_cost_usd": round(
+                    sum(item["output_cost_usd"] for item in model_costs.values()), 6
+                ),
+                "total_cost_usd": round(
+                    sum(item["total_cost_usd"] for item in model_costs.values()), 6
+                ),
+                "pricing_source": (
+                    next(iter(pricing_sources))
+                    if len(pricing_sources) == 1
+                    else "mixed"
+                ),
+                "by_model": model_costs,
+            }
+            fx = os.getenv("LLM_USD_TO_INR")
+            if fx:
+                cost["total_cost_inr"] = round(
+                    cost["total_cost_usd"] * float(fx), 4
+                )
+                cost["usd_to_inr"] = float(fx)
+        else:
+            active_model = model or self.model or "unknown"
+            cost = estimate_cost_usd(
+                active_model, self.input_tokens, self.output_tokens
+            )
         estimated = any(p.get("estimated") for p in self.by_phase.values())
         return {
             "model": active_model,
+            "models_used": models_used,
             "calls": self.calls,
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
@@ -213,6 +329,9 @@ def format_llm_cost(summary: dict[str, Any]) -> str:
         f"({summary.get('input_tokens', 0):,} in / {summary.get('output_tokens', 0):,} out){token_note}",
         f"  Cost: ${cost.get('total_cost_usd', 0):.4f} USD",
     ]
+    models_used = summary.get("models_used") or []
+    if len(models_used) > 1:
+        lines.insert(1, f"  Models used: {', '.join(models_used)}")
     if "total_cost_inr" in cost:
         lines.append(f"           ₹{cost['total_cost_inr']:.2f} INR (@ {cost.get('usd_to_inr')} USD/INR)")
     source = cost.get("pricing_source", "unknown")
