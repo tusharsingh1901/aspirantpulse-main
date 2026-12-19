@@ -58,20 +58,7 @@ export const getExamById = async (id) => {
 export const findFallbackExam = (id) =>
   FALLBACK_EXAMS.find((exam) => exam._id === id) || null;
 
-export const resolveExam = async (id) => {
-  if (isLocalExamId(id)) {
-    const exam = findFallbackExam(id);
-    if (!exam) throw new Error("Exam not found");
-    return exam;
-  }
-  try {
-    return await getExamById(id);
-  } catch (error) {
-    const exam = findFallbackExam(id);
-    if (exam) return exam;
-    throw error;
-  }
-};
+export const resolveExam = async (id) => getExamById(id);
 
 export const getExamStats = async () => {
   const { data } = await api.get("/stats");

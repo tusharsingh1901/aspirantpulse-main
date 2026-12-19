@@ -18,6 +18,7 @@ import EligibilityAssistant from "./components/pages/assistant/EligibilityAssist
 import Following from "./components/pages/following/Following";
 import Alerts from "./components/pages/alerts/Alerts";
 import About from "./components/pages/about/About";
+import { PrivacyPolicy, TermsOfUse, Disclaimer, ContactUs } from "./components/pages/legal/LegalPages";
 import HowItWorks from "./components/pages/howItWorks/HowItWorks";
 import ExamsAdmin from "./components/pages/admin/ExamsAdmin";
 import ExamCalendar from "./components/pages/calendar/ExamCalendar";
@@ -41,6 +42,10 @@ const AppRoutes = () => (
     <Route path="/admit-cards-and-results" element={<AdmitCardResultsListPage />} />
     <Route path="/how-it-works" element={<HowItWorks />} />
     <Route path="/about" element={<About />} />
+    <Route path="/privacy" element={<PrivacyPolicy />} />
+    <Route path="/terms" element={<TermsOfUse />} />
+    <Route path="/disclaimer" element={<Disclaimer />} />
+    <Route path="/contact" element={<ContactUs />} />
     <Route path="/calendar" element={<ExamCalendar />} />
     <Route path="/assistant" element={<EligibilityAssistant />} />
 

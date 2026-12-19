@@ -60,16 +60,13 @@ export const loadUserEligibilityProfile = async () => {
 };
 
 export const getDashboardCatalog = async () => {
-  if (shouldUseDemoCatalog()) {
-    return { exams: FALLBACK_EXAMS, source: "fallback" };
-  }
   try {
     const data = await getAllExams(1, 40);
     if (data.exams?.length) return { exams: data.exams, source: "api" };
+    return { exams: [], source: "api" };
   } catch {
-    // fall through
+    return { exams: [], source: "unavailable" };
   }
-  return { exams: FALLBACK_EXAMS, source: "fallback" };
 };
 
 export const collectDeadlines = (exams) => {
@@ -127,7 +124,6 @@ const buildDashboardUpdates = (exams, notes, followed, source) => {
   });
 
   if (uniqueUpdates.length) return uniqueUpdates;
-  if (source === "fallback" || !catalogUpdates.length) return FALLBACK_UPDATES;
   return catalogUpdates;
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import AppSidebar from "./AppSidebar";
 import AppTopBar from "./AppTopBar";
@@ -54,9 +54,21 @@ const DashboardLayout = ({ children }) => {
 
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <AppTopBar onOpenMenu={() => setMobileNav(true)} />
-        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pb-20 lg:pb-0">
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pb-8 lg:pb-8">
           <div className="w-full max-w-app mx-auto">{children}</div>
         </main>
+        <footer className="border-t border-rule px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-6 text-xs text-muted">
+          <div className="w-full max-w-app mx-auto flex flex-wrap items-center justify-between gap-3">
+            <p>AspirantPulse · Independent exam tracker, not a government portal.</p>
+            <nav aria-label="Legal and support" className="flex flex-wrap items-center gap-4">
+              <Link to="/about" className="hover:text-ink">About</Link>
+              <Link to="/privacy" className="hover:text-ink">Privacy Policy</Link>
+              <Link to="/terms" className="hover:text-ink">Terms</Link>
+              <Link to="/disclaimer" className="hover:text-ink">Disclaimer</Link>
+              <Link to="/contact" className="hover:text-ink">Contact</Link>
+            </nav>
+          </div>
+        </footer>
         <MobileBottomNav />
       </div>
     </div>

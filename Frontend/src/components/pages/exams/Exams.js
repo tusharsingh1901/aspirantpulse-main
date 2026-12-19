@@ -54,9 +54,10 @@ const Exams = () => {
       setCurrentPage(data.currentPage ?? page);
       setTotalExams(data.totalExams ?? 0);
     } catch {
-      setExams(FALLBACK_EXAMS);
-      setTotalExams(FALLBACK_EXAMS.length);
-      setError(null);
+      setExams([]);
+      setTotalExams(0);
+      setTotalPages(1);
+      setError("Unable to load exams right now. Please try again in a moment.");
     } finally {
       setLoading(false);
     }
