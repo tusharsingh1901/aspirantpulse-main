@@ -464,6 +464,14 @@ def resolve_client() -> tuple[Any, str]:
     _load_env()
     OpenAI = _require_openai()
 
+    openai_key = os.getenv("OPENAI_API_KEY")
+    openai_base = os.getenv("OPENAI_API_BASE") or os.getenv("OPENAI_BASE_URL")
+    if openai_key and openai_base:
+        return (
+            OpenAI(api_key=openai_key, base_url=openai_base),
+            os.getenv("OPENAI_MODEL") or os.getenv("OLLAMA_MODEL") or "gpt-oss-20b",
+        )
+
     ollama_key = os.getenv("OLLAMA_API_KEY")
     if ollama_key:
         return (
@@ -486,10 +494,11 @@ def resolve_client() -> tuple[Any, str]:
         )
 
     raise SystemExit(
-        "No Ollama configuration found. Set one of:\n"
+        "No model configuration found. Set one of:\n"
+        "  OPENAI_API_KEY=... and OPENAI_API_BASE=...   (GPT-OSS or another OpenAI-compatible endpoint)\n"
         "  OLLAMA_API_KEY=...      (Ollama Cloud, default model gpt-oss:20b)\n"
         "  OLLAMA_MODEL=llama3.2 + OPENAI_BASE_URL=http://127.0.0.1:11434/v1 (local)\n"
-        "Optional: OLLAMA_MODEL, OLLAMA_BASE_URL\n"
+        "Optional: OPENAI_MODEL, OLLAMA_MODEL, OLLAMA_BASE_URL\n"
         "Or pass --rules to scrape without an LLM."
     )
 

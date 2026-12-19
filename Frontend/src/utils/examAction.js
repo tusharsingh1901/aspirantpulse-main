@@ -46,7 +46,11 @@ export const getActionTone = (exam) => {
   if (exam.status === "admit_card") {
     return { key: "admit", label: "Admit card available", tone: "admit" };
   }
-  if (exam.status === "apply_open" && days !== null && days < 0) {
+  if (
+    ["apply_open", "upcoming", "notification_out"].includes(exam.status) &&
+    days !== null &&
+    days < 0
+  ) {
     return { key: "closed", label: "Application closed", tone: "critical" };
   }
   if (exam.status === "apply_open" && days !== null && days <= 3 && days >= 0) {

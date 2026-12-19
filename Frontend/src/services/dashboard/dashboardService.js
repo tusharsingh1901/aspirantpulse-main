@@ -2,41 +2,10 @@ import { getAllExams, getFilteredExams, getFollowedExams, resolveExam } from "..
 import { getMyNotifications } from "../notifications/notificationService";
 import { getPersonalizedRecommendations } from "../recommendations/recommendationService";
 import { getUserProfile } from "../users/user";
-import { FALLBACK_EXAMS } from "../../components/pages/home/landingCatalog";
 import { daysUntil } from "../../utils/examAction";
 import { hasEligibilityProfile, listEligibleExams } from "../../utils/eligibility";
 import { readAssistantProgress } from "../../utils/assistantProfile";
 import { readLocalFollows } from "../../utils/localExam";
-
-/** Curated SSC/UPSC/IBPS demo rows — used when API is off or REACT_APP_USE_DEMO_CATALOG=true */
-export const shouldUseDemoCatalog = () => process.env.REACT_APP_USE_DEMO_CATALOG === "true";
-
-const FALLBACK_UPDATES = [
-  {
-    _id: "mock-ssc-date",
-    title: "SSC CGL",
-    type: "date_change",
-    body: "Exam date changed 15 June → 22 June",
-    createdAt: "2026-09-10T10:00:00.000Z",
-    derived: true,
-  },
-  {
-    _id: "mock-upsc-extend",
-    title: "UPSC",
-    type: "notification",
-    body: "Application deadline extended. Verify the new close date on upsc.gov.in.",
-    createdAt: "2026-09-09T08:00:00.000Z",
-    derived: true,
-  },
-  {
-    _id: "mock-rrb-city",
-    title: "RRB NTPC",
-    type: "admit_card",
-    body: "Exam city information released",
-    createdAt: "2026-09-08T12:00:00.000Z",
-    derived: true,
-  },
-];
 
 const unwrapFollowedIds = (payload) => {
   if (!payload) return [];

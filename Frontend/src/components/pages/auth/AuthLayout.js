@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAllExams } from "../../../services/exams/examService";
-import { FALLBACK_EXAMS } from "../home/landingCatalog";
 import { brandAssets } from "../../../utils/brandAssets";
 import { formatDate } from "../../../utils/localeFormat";
 
@@ -17,14 +16,14 @@ const EXTRA_EXAMS = [
 ];
 
 const AuthLayout = ({ title, subtitle, children }) => {
-  const [exams, setExams] = useState(FALLBACK_EXAMS);
+  const [exams, setExams] = useState([]);
 
   useEffect(() => {
     getAllExams(1, 40)
       .then((data) => {
         if (data.exams?.length) setExams(data.exams);
       })
-      .catch(() => setExams(FALLBACK_EXAMS));
+      .catch(() => setExams([]));
   }, []);
 
   const preview = useMemo(() => {
@@ -89,6 +88,9 @@ const AuthLayout = ({ title, subtitle, children }) => {
           <div className="auth-preview-card mt-3 p-4 flex-1 min-w-0">
             <p className="text-sm font-medium text-ink">Dates to watch</p>
             <ul className="mt-3 divide-y divide-rule">
+              {preview.length === 0 && (
+                <li className="py-2.5 text-sm text-muted">Exam dates will appear here when the list is available.</li>
+              )}
               {preview.map((item) => (
                 <li key={item.name} className="py-2.5 first:pt-0 last:pb-0">
                   <p className="text-sm font-medium text-ink">{item.name}</p>
