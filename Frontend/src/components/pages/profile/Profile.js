@@ -101,7 +101,7 @@ const Profile = () => {
 
   return (
     <div className="dash-page max-w-[880px] space-y-8">
-      <header id="settings" className="pb-6 border-b border-rule flex flex-wrap items-end justify-between gap-4">
+      <header id="settings" className="pb-2 flex flex-wrap items-end justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <div className="w-12 h-12 shrink-0 rounded-full bg-ink text-cotton flex items-center justify-center text-lg font-semibold" aria-hidden>
             {(userData.name || "U").charAt(0).toUpperCase()}

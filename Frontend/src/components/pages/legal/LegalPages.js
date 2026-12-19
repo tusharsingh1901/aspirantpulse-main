@@ -2,11 +2,11 @@ import { Link } from "react-router-dom";
 
 const LegalShell = ({ title, updated = "December 2026", children }) => (
   <article className="dash-page max-w-[820px]">
-    <header className="pb-6 mb-8 border-b border-rule">
+    <header className="pb-6 mb-6">
       <h1 className="text-3xl font-semibold text-ink">{title}</h1>
       <p className="text-sm text-muted mt-2">Last updated: {updated}</p>
     </header>
-    <div className="space-y-6 text-base text-ink-2 leading-relaxed">{children}</div>
+    <div className="card p-5 sm:p-6 space-y-6 text-base text-ink-2 leading-relaxed">{children}</div>
   </article>
 );
 

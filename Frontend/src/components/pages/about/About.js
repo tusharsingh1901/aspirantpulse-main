@@ -12,14 +12,14 @@ const About = () => {
 
   return (
     <div className="dash-page max-w-[880px]">
-      <header className="pb-8 mb-8 border-b border-rule">
+      <header className="pb-6 mb-6">
         <h1 className="text-3xl">About AspirantPulse</h1>
         <p className="text-lg text-ink-2 leading-relaxed mt-3 max-w-[60ch]">
           An aggregator for Indian government exam dates and official updates. Follow exams, get alerts, and open the commission website before you apply.
         </p>
       </header>
 
-      <dl className="grid md:grid-cols-[200px_minmax(0,1fr)] gap-x-10">
+      <dl className="card grid md:grid-cols-[200px_minmax(0,1fr)] gap-x-10 px-5">
         {values.map(({ title, description }) => (
           <div key={title} className="contents">
             <dt className="text-base font-medium text-ink pt-4 md:pb-4 md:border-t border-rule">{title}</dt>
@@ -28,7 +28,7 @@ const About = () => {
         ))}
       </dl>
 
-      <section className="mt-10 bg-paper-2 rounded-card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="mt-8 card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-lg">Ready to follow your exams?</h2>
           <p className="text-sm text-ink-2 mt-1">Tell us what you are preparing for, then follow exams for alerts.</p>

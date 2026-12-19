@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import {
   EXAM_BOARDS,
   EXAM_CATEGORIES,
@@ -17,44 +17,22 @@ const EMPTY_FILTERS = {
   status: "",
 };
 
-const FilterSection = ({ title, children, defaultOpen = true }) => {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div className="border-t border-rule py-2">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex items-center justify-between w-full min-h-[40px] px-2 rounded-input text-sm font-medium text-ink hover:bg-paper-2 active:bg-paper-3"
-      >
-        {title}
-        {open ? <ChevronUp className="w-4 h-4 text-muted" aria-hidden /> : <ChevronDown className="w-4 h-4 text-muted" aria-hidden />}
-      </button>
-      {open && <div className="pt-1 pb-2">{children}</div>}
-    </div>
-  );
-};
+const Chip = ({ pressed, onClick, children }) => (
+  <button type="button" aria-pressed={pressed} onClick={onClick} className="filter-chip">
+    {children}
+  </button>
+);
 
-const RadioItem = ({ name, label, checked, onSelect, value }) => (
-  <label className="flex items-center gap-2.5 min-h-[36px] cursor-pointer group">
-    <input
-      type="radio"
-      name={name}
-      value={value}
-      checked={checked}
-      onChange={() => onSelect(value)}
-      onClick={() => checked && onSelect("")}
-      className="w-4 h-4 cursor-pointer"
-    />
-    <span className={`text-sm ${checked ? "text-ink font-medium" : "text-ink-2 group-hover:text-ink"}`}>
-      {label}
-    </span>
-  </label>
+const FilterGroup = ({ title, children }) => (
+  <fieldset className="min-w-0">
+    <legend className="text-xs font-medium text-muted mb-2">{title}</legend>
+    <div className="flex flex-wrap gap-1.5">{children}</div>
+  </fieldset>
 );
 
 const ExamSearch = ({ onSearch, initialFilters = {} }) => {
   const [filters, setFilters] = useState({ ...EMPTY_FILTERS, ...initialFilters });
-  const [showAllStates, setShowAllStates] = useState(false);
+  const [showAllStates, setShowAllStates] = useState(Boolean(initialFilters.state));
 
   const selectFilter = (field, value) => {
     setFilters((prev) => ({
@@ -66,10 +44,6 @@ const ExamSearch = ({ onSearch, initialFilters = {} }) => {
   const clearAll = () => setFilters(EMPTY_FILTERS);
 
   useEffect(() => {
-    setFilters((prev) => ({ ...EMPTY_FILTERS, ...initialFilters }));
-  }, [initialFilters]);
-
-  useEffect(() => {
     onSearch(filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
@@ -78,93 +52,62 @@ const ExamSearch = ({ onSearch, initialFilters = {} }) => {
   const visibleStates = showAllStates ? INDIAN_STATES : INDIAN_STATES.slice(0, 8);
 
   return (
-    <div>
+    <div className="space-y-4">
       {activeCount > 0 && (
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-muted"><span className="fig">{activeCount}</span> filter{activeCount > 1 ? "s" : ""} on</span>
-          <button
-            type="button"
-            onClick={clearAll}
-            className="btn btn--ghost btn--sm"
-          >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted">
+            <span className="fig">{activeCount}</span> filter{activeCount > 1 ? "s" : ""} on
+          </span>
+          <button type="button" onClick={clearAll} className="btn btn--ghost btn--sm">
             <X className="w-3.5 h-3.5" aria-hidden /> Clear all
           </button>
         </div>
       )}
 
-      <FilterSection title="Category" defaultOpen={!filters.category}>
+      <FilterGroup title="Category">
         {EXAM_CATEGORIES.map((cat) => (
-          <RadioItem
-            key={cat}
-            name="filter-category"
-            value={cat}
-            label={cat}
-            checked={filters.category === cat}
-            onSelect={(value) => selectFilter("category", value)}
-          />
+          <Chip key={cat} pressed={filters.category === cat} onClick={() => selectFilter("category", cat)}>
+            {cat}
+          </Chip>
         ))}
-      </FilterSection>
+      </FilterGroup>
 
-      <FilterSection title="Board" defaultOpen={false}>
+      <FilterGroup title="Board">
         {EXAM_BOARDS.map((board) => (
-          <RadioItem
-            key={board}
-            name="filter-board"
-            value={board}
-            label={board}
-            checked={filters.board === board}
-            onSelect={(value) => selectFilter("board", value)}
-          />
+          <Chip key={board} pressed={filters.board === board} onClick={() => selectFilter("board", board)}>
+            {board}
+          </Chip>
         ))}
-      </FilterSection>
+      </FilterGroup>
 
-      <FilterSection title="Status" defaultOpen={false}>
+      <FilterGroup title="Status">
         {EXAM_STATUSES.map((status) => (
-          <RadioItem
-            key={status}
-            name="filter-status"
-            value={status}
-            label={STATUS_LABELS[status]}
-            checked={filters.status === status}
-            onSelect={(value) => selectFilter("status", value)}
-          />
+          <Chip key={status} pressed={filters.status === status} onClick={() => selectFilter("status", status)}>
+            {STATUS_LABELS[status]}
+          </Chip>
         ))}
-      </FilterSection>
+      </FilterGroup>
 
-      <FilterSection title="Level" defaultOpen={false}>
+      <FilterGroup title="Level">
         {EXAM_LEVELS.map((level) => (
-          <RadioItem
-            key={level}
-            name="filter-level"
-            value={level}
-            label={level}
-            checked={filters.level === level}
-            onSelect={(value) => selectFilter("level", value)}
-          />
+          <Chip key={level} pressed={filters.level === level} onClick={() => selectFilter("level", level)}>
+            {level}
+          </Chip>
         ))}
-      </FilterSection>
+      </FilterGroup>
 
-      <FilterSection title="State" defaultOpen={false}>
+      <FilterGroup title="State">
         {visibleStates.map((state) => (
-          <RadioItem
-            key={state}
-            name="filter-state"
-            value={state}
-            label={state}
-            checked={filters.state === state}
-            onSelect={(value) => selectFilter("state", value)}
-          />
+          <Chip key={state} pressed={filters.state === state} onClick={() => selectFilter("state", state)}>
+            {state}
+          </Chip>
         ))}
         {!showAllStates && (
-          <button
-            type="button"
-            onClick={() => setShowAllStates(true)}
-            className="btn btn--ghost btn--sm mt-1 -ml-3"
-          >
-            Show more states
+          <button type="button" onClick={() => setShowAllStates(true)} className="filter-chip">
+            More states
           </button>
         )}
-      </FilterSection>
+      </FilterGroup>
     </div>
   );
 };

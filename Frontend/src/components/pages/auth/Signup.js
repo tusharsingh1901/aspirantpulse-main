@@ -55,7 +55,10 @@ const Signup = () => {
   };
 
   return (
-    <AuthLayout title="Sign up">
+    <AuthLayout
+      title="Create your account"
+      subtitle="Sign up to save exams and see matches based on your education and eligibility."
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="signup-name" className="block text-sm font-medium text-ink mb-1.5">Full name</label>
@@ -139,7 +142,7 @@ const Signup = () => {
           <div className="w-full border-t border-rule" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-paper px-3 text-muted text-sm">or</span>
+          <span className="bg-cotton px-3 text-muted text-sm">or</span>
         </div>
       </div>
 
@@ -155,7 +158,7 @@ const Signup = () => {
 
       <p className="text-sm text-ink-2 mt-6">
         Already have an account?{" "}
-        <Link to="/login" className="link font-medium">Login</Link>
+        <Link to="/login" className="link font-medium text-accent">Log in</Link>
       </p>
     </AuthLayout>
   );

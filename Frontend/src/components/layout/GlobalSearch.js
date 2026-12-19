@@ -98,7 +98,7 @@ const GlobalSearch = ({ compact = false, wide = false }) => {
   if (wide) {
     return (
       <div className="relative w-full" ref={rootRef}>
-        <div className="flex items-center gap-2 h-10 px-3 rounded-input border border-muted bg-cotton hover:bg-paper focus-within:outline focus-within:outline-2 focus-within:outline-focus focus-within:-outline-offset-1">
+        <div className="flex items-center gap-2 h-11 px-3 rounded-input border border-rule bg-paper hover:bg-paper-2 focus-within:outline focus-within:outline-2 focus-within:outline-focus focus-within:-outline-offset-1">
           <Search className="w-[18px] h-[18px] text-ink-muted shrink-0" />
           <input
             value={query}

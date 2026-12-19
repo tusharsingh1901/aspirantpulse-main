@@ -59,7 +59,7 @@ const Applications = () => {
 
   return (
     <div className="dash-page max-w-[960px] space-y-6">
-      <header className="pb-6 border-b border-rule">
+      <header className="pb-2">
         <h1 className="text-3xl font-semibold text-ink">My applications</h1>
         <p className="text-base text-ink-2 mt-2 max-w-[60ch]">
           Application windows for exams you follow. Always submit on the official site.

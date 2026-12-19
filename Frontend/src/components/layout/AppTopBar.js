@@ -11,7 +11,7 @@ const AppTopBar = ({ onOpenMenu }) => {
   const { isUserLoggedIn } = useContext(UserContext);
 
   return (
-    <header className="sticky top-0 z-[var(--z-sticky-nav)] shrink-0 h-[var(--topbar-height)] px-4 lg:px-6 border-b border-rule bg-paper flex items-center gap-3">
+    <header className="sticky top-0 z-[var(--z-sticky-nav)] shrink-0 h-[var(--topbar-height)] px-4 lg:px-6 border-b border-rule bg-cotton flex items-center gap-3">
       <button type="button" className="icon-btn lg:hidden" onClick={onOpenMenu} aria-label="Open menu">
         <Menu className="w-5 h-5" aria-hidden />
       </button>

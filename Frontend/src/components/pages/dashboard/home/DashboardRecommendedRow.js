@@ -37,7 +37,7 @@ const DashboardRecommendedRow = ({ exams, loading, error, onRetry }) => (
         All open exams
       </Link>
     </div>
-    <div className="bg-cotton border border-rule rounded-card overflow-hidden">
+    <div className="card overflow-hidden">
       <SectionState
         loading={loading}
         error={error}

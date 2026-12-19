@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { UserContext } from "../../../context/UserContext";
 import { loadCommandCenter } from "../../../services/dashboard/dashboardService";
 import { daysUntil } from "../../../utils/examAction";
@@ -98,21 +99,34 @@ const Dashboard = () => {
   const today = new Date().toISOString();
 
   return (
-    <div className="py-6 lg:py-8">
-      <header className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-5 pb-6 mb-6 border-b border-rule">
+    <div className="py-6 lg:py-8 space-y-6">
+      <header className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-muted">
             <time dateTime={today.slice(0, 10)}>{formatDate(today, { weekday: "long" })}</time>
           </p>
-          <h1 className="text-3xl mt-1">What&rsquo;s due next</h1>
-          <p className="text-base text-ink-2 mt-2 max-w-[52ch]">
-            Government exams by their next date, soonest first. Verify every date on the official site.
+          <h1 className="text-3xl mt-1">
+            {isUserLoggedIn ? "Your exam dashboard" : "Find your next government exam"}
+          </h1>
+          <p className="text-base text-ink-2 mt-2 max-w-[58ch]">
+            {isUserLoggedIn
+              ? "Dates, open applications and matches based on the education and eligibility details in your profile."
+              : "Look up notifications, admit cards and results. Sign in to filter exams by your education and eligibility."}
           </p>
         </div>
-        <DashboardStatsRow snapshot={data.snapshot} examCount={data.exams.length} />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {!isUserLoggedIn && (
+            <Link to="/signup" className="btn btn--ink">Sign up for matches</Link>
+          )}
+          <Link to="/exams" className={isUserLoggedIn ? "btn btn--ink" : "btn btn--quiet"}>
+            Explore exams
+          </Link>
+        </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 mb-6" role="group" aria-label="Filter by exam stream">
+      <DashboardStatsRow snapshot={data.snapshot} examCount={data.exams.length} />
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by exam stream">
         {STREAMS.map((item) => {
           const active = stream === item.id;
           return (
@@ -121,10 +135,10 @@ const Dashboard = () => {
               type="button"
               aria-pressed={active}
               onClick={() => handleStream(item.id)}
-              className={`min-h-[34px] px-3 rounded-pill border text-sm font-medium transition-colors duration-micro ${
+              className={`min-h-[36px] px-3 rounded-pill border text-sm font-medium transition-colors duration-micro ${
                 active
                   ? "bg-accent text-cotton border-accent"
-                  : "bg-cotton text-ink-2 border-rule-2 hover:bg-paper-2"
+                  : "bg-cotton text-ink-2 border-rule hover:bg-paper-2"
               }`}
             >
               {item.label}
@@ -133,8 +147,8 @@ const Dashboard = () => {
         })}
       </div>
 
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-x-8 gap-y-10 items-start">
-        <div className="min-w-0 space-y-10">
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-x-6 gap-y-8 items-start">
+        <div className="min-w-0 space-y-8">
           <DatesLedger exams={filteredExams} loading={loading} error={error} onRetry={load} />
           <DashboardRecommendedRow exams={openNowExams} loading={loading} error={error} onRetry={load} />
           <DashboardCategoryGrid exams={data.exams} />

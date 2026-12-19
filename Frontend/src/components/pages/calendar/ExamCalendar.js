@@ -85,7 +85,7 @@ const ExamCalendar = () => {
 
   return (
     <div className="dash-page">
-      <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-6 mb-6 border-b border-rule">
+      <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 pb-6 mb-6">
         <div>
           <h1 className="text-3xl">Exam calendar</h1>
           <p className="text-base text-ink-2 mt-2">Notification, apply, admit card and result dates from published exams.</p>
@@ -117,7 +117,7 @@ const ExamCalendar = () => {
       {error && <p className="text-sm text-danger mb-4" role="alert">{error}</p>}
 
       <div className="grid xl:grid-cols-[minmax(0,1fr)_320px] gap-x-8 gap-y-8 items-start">
-        <section aria-label={`Calendar for ${monthLabel}`} className="bg-cotton border border-rule rounded-card overflow-hidden">
+        <section aria-label={`Calendar for ${monthLabel}`} className="card overflow-hidden">
           <div className="grid grid-cols-7 border-b border-rule bg-paper-2">
             {WEEKDAYS.map((day) => (
               <p key={day} className="text-sm text-muted text-left px-2 py-2">{day}</p>
@@ -164,7 +164,7 @@ const ExamCalendar = () => {
           </div>
         </section>
 
-        <aside aria-labelledby="calendar-month-heading" className="bg-cotton border border-rule rounded-card xl:sticky xl:top-[calc(var(--topbar-height)+var(--space-lg))]">
+        <aside aria-labelledby="calendar-month-heading" className="card overflow-hidden xl:sticky xl:top-[calc(var(--topbar-height)+var(--space-lg))]">
           <h2 id="calendar-month-heading" className="text-lg px-4 pt-4 pb-2">Dates in {cursor.toLocaleDateString("en-IN", { month: "long" })}</h2>
           {loading && (
             <div className="p-4" role="status">

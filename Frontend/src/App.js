@@ -74,7 +74,7 @@ function AppShell() {
 
   if (isAuth) {
     return (
-      <div className="h-full min-h-screen flex flex-col bg-surface-muted">
+      <div className="h-full min-h-screen flex flex-col bg-paper">
         <Toaster position="bottom-right" />
         <div className="flex-1 min-h-0">
           <AppRoutes />

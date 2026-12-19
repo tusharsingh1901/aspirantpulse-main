@@ -55,7 +55,7 @@ const DatesLedger = ({ exams, loading, error, onRetry }) => {
           <Link to="/calendar" className="link hidden sm:inline">Calendar view</Link>
         </div>
       </div>
-      <div className="bg-cotton border border-rule rounded-card overflow-hidden">
+      <div className="card overflow-hidden">
         <SectionState
           loading={loading}
           error={error}

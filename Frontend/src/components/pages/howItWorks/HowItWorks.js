@@ -21,14 +21,14 @@ const HowItWorks = () => {
 
   return (
     <div className="dash-page max-w-[880px]">
-      <header className="pb-8 mb-8 border-b border-rule">
+      <header className="pb-6 mb-6">
         <h1 className="text-3xl">Three steps to stay on the exam calendar</h1>
         <p className="text-lg text-ink-2 leading-relaxed mt-3 max-w-[60ch]">
           Follow government exams and get official-update alerts. We do not apply for you. We help you not miss the dates.
         </p>
       </header>
 
-      <ol className="space-y-0">
+      <ol className="card px-5">
         {steps.map(({ title, description }, i) => (
           <li key={title} className="grid grid-cols-[56px_minmax(0,1fr)] gap-4 py-5 border-t border-rule first:border-t-0">
             <span className="fig text-3xl text-muted leading-none" aria-hidden>{i + 1}</span>
@@ -40,7 +40,7 @@ const HowItWorks = () => {
         ))}
       </ol>
 
-      <section className="mt-10 bg-paper-2 rounded-card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="mt-8 card p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-lg">Ready to get started?</h2>
           <p className="text-sm text-ink-2 mt-1">Use the assistant to pick your streams, or browse the exam calendar.</p>

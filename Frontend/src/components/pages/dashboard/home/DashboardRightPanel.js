@@ -13,12 +13,18 @@ const ProfileTasks = ({ profile, isUserLoggedIn }) => {
   const doneCount = steps.filter((s) => s.done).length;
 
   return (
-    <section aria-labelledby="home-profile-heading" className="bg-cotton border border-rule rounded-card p-4">
+    <section aria-labelledby="home-profile-heading" className="card p-5">
       <h2 id="home-profile-heading" className="text-lg">
         Eligibility profile
       </h2>
       <p className="text-sm text-muted mt-1">
-        <span className="fig text-ink">{doneCount}</span> of <span className="fig">{steps.length}</span> done. A full profile filters exams to the ones you qualify for.
+        {isUserLoggedIn ? (
+          <>
+            <span className="fig text-ink">{doneCount}</span> of <span className="fig">{steps.length}</span> done. A full profile filters exams to the ones you qualify for.
+          </>
+        ) : (
+          "Sign in and add your education details to see exams you are eligible for."
+        )}
       </p>
       <ul className="mt-3 border-t border-rule">
         {steps.map((step) => (
@@ -32,15 +38,15 @@ const ProfileTasks = ({ profile, isUserLoggedIn }) => {
           </li>
         ))}
       </ul>
-      <Link to="/assistant" className="btn btn--ink w-full mt-4">
-        Complete profile
+      <Link to={isUserLoggedIn ? "/assistant" : "/signup"} className="btn btn--ink w-full mt-4">
+        {isUserLoggedIn ? "Complete profile" : "Sign up to personalize"}
       </Link>
     </section>
   );
 };
 
 const UpdatesList = ({ updates, loading, error, onRetry }) => (
-  <section aria-labelledby="home-updates-heading" className="bg-cotton border border-rule rounded-card">
+  <section aria-labelledby="home-updates-heading" className="card overflow-hidden">
     <div className="flex items-end justify-between gap-3 px-4 pt-4 pb-2">
       <h2 id="home-updates-heading" className="text-lg">
         Latest updates

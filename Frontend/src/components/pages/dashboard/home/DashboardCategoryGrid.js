@@ -20,13 +20,13 @@ const DashboardCategoryGrid = ({ exams = [] }) => (
     <h2 id="home-categories-heading" className="text-xl mb-3">
       Browse by category
     </h2>
-    <ul className="grid grid-cols-2 sm:grid-cols-4 border-t border-l border-rule rounded-card overflow-hidden bg-cotton">
+    <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {CATEGORIES.map((item) => {
         const to = item.cat ? `/exams?cat=${encodeURIComponent(item.cat)}` : "/exams";
         const n = item.cat && exams.length ? countFor(exams, item.cat) : null;
         return (
-          <li key={item.label} className="border-r border-b border-rule">
-            <Link to={to} className="row-link group flex items-center justify-between gap-2 px-4 py-3 h-full">
+          <li key={item.label}>
+            <Link to={to} className="card row-link group flex items-center justify-between gap-2 px-4 py-3.5 h-full">
               <span className="min-w-0">
                 <span className="block text-base font-medium text-ink">{item.label}</span>
                 {n !== null && (

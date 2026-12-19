@@ -151,7 +151,7 @@ const ExamDetails = () => {
         </ol>
       </nav>
 
-      <header className="mt-4 pb-6 mb-6 border-b border-rule flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+      <header className="mt-4 pb-6 mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-5">
         <div className="min-w-0 space-y-3">
           <h1 className="text-3xl max-w-[28ch]">{exam.examName}</h1>
           <div className="flex flex-wrap items-center gap-3 text-sm text-ink-2">
@@ -189,7 +189,7 @@ const ExamDetails = () => {
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-x-10 gap-y-8 items-start">
         <div className="min-w-0 space-y-8">
-          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-cotton border border-rule rounded-card p-4" aria-label="Eligibility at a glance">
+          <dl className="card grid grid-cols-2 sm:grid-cols-3 gap-4 p-4" aria-label="Eligibility at a glance">
             <div>
               <dt className="text-xs text-muted">Education</dt>
               <dd className="text-sm font-medium text-ink mt-0.5">{exam.educationRequired || "Not stated"}</dd>
@@ -232,7 +232,7 @@ const ExamDetails = () => {
           {exam.updates?.length > 0 && (
             <section aria-labelledby="exam-updates" className="border-t border-rule pt-8">
               <h2 id="exam-updates" className="text-xl mb-3">Published updates</h2>
-              <ul className="bg-cotton border border-rule rounded-card">
+              <ul className="card overflow-hidden">
                 {exam.updates.map((update) => (
                   <li key={update._id} className="px-4 py-3 border-t border-rule first:border-t-0">
                     <p className="text-xs text-muted">{UPDATE_TYPE_LABELS[update.type]}</p>
@@ -246,11 +246,11 @@ const ExamDetails = () => {
         </div>
 
         <aside className="order-first lg:order-none space-y-4 lg:sticky lg:top-[calc(var(--topbar-height)+var(--space-lg))]">
-          <section aria-labelledby="exam-timeline" className="bg-cotton border border-rule rounded-card p-4">
+          <section aria-labelledby="exam-timeline" className="card p-4">
             <h2 id="exam-timeline" className="text-lg mb-4">Exam timeline</h2>
             <Timeline dates={dates} />
           </section>
-          <section aria-labelledby="exam-links" className="bg-cotton border border-rule rounded-card">
+          <section aria-labelledby="exam-links" className="card overflow-hidden">
             <h2 id="exam-links" className="text-lg px-4 pt-4 pb-2">Official links</h2>
             <ul>
               {OFFICIAL_LINKS.map(([key, label]) => (

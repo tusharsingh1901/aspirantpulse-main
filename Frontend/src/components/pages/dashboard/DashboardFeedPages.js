@@ -13,7 +13,7 @@ const emptyPayload = {
 
 const FeedPageShell = ({ title, subtitle, backTo = "/", children }) => (
   <div className="dash-page max-w-[880px] space-y-6 pb-10">
-    <header className="pb-6 border-b border-rule">
+    <header className="pb-2">
       <nav aria-label="Breadcrumb" className="text-sm text-muted mb-3">
         <Link to={backTo} className="link">Home</Link>
       </nav>

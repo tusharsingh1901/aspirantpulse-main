@@ -80,7 +80,7 @@ const Recommendations = () => {
 
   return (
     <div className="dash-page space-y-6">
-      <header className="pb-6 border-b border-rule flex flex-wrap items-end justify-between gap-4">
+      <header className="pb-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold text-ink">Eligible exams</h1>
           <p className="text-base text-ink-2 mt-2 max-w-[60ch]">

@@ -61,7 +61,7 @@ const Results = ({ kind = "results" }) => {
 
   return (
     <div className="dash-page max-w-[880px] space-y-6">
-      <header className="pb-6 border-b border-rule">
+      <header className="pb-2">
         <h1 className="text-3xl font-semibold text-ink">{copy.title}</h1>
         <p className="text-base text-ink-2 mt-2 max-w-[60ch]">{copy.subtitle}</p>
       </header>

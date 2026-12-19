@@ -47,7 +47,10 @@ const Login = () => {
   };
 
   return (
-    <AuthLayout title="Login">
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Enter your email and password to open your exam dashboard."
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="login-email" className="block text-sm font-medium text-ink mb-1.5">Email</label>
@@ -100,7 +103,7 @@ const Login = () => {
           disabled={!canSubmit}
           className="btn btn--ink w-full"
         >
-          Login
+          Log in
         </button>
       </form>
 
@@ -109,7 +112,7 @@ const Login = () => {
           <div className="w-full border-t border-rule" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-paper px-3 text-muted text-sm">or</span>
+          <span className="bg-cotton px-3 text-muted text-sm">or</span>
         </div>
       </div>
 
@@ -125,7 +128,7 @@ const Login = () => {
 
       <p className="text-sm text-ink-2 mt-6">
         Don&apos;t have an account?{" "}
-        <Link to="/signup" className="link font-medium">Sign up</Link>
+        <Link to="/signup" className="link font-medium text-accent">Sign up</Link>
       </p>
     </AuthLayout>
   );
